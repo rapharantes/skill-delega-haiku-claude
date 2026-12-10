@@ -13,9 +13,12 @@ Usa Codex, Cursor, Antigravity ou Gemini CLI? A versão para essas ferramentas �
 A skill entra quando você pede para delegar a subagentes, usar multiagentes ou poupar tokens com eles. Antes de delegar, o principal passa por uma escada e para no primeiro degrau que resolve:
 
 1. Trabalho determinístico (cruzar listas, somar, filtrar, converter formato) vira script. Não gasta token lendo dado e não erra conta. Rotina que se repete reaproveita o script da vez anterior.
-2. Tarefa pequena, sem ferramenta ou com pouco material, o principal faz direto.
-3. Decisão, conversa com você e qualquer ação irreversível ficam com o principal.
-4. Só o volume vai para subagentes: muito material para ler, ou blocos independentes que podem rodar ao mesmo tempo.
+2. Antes de delegar leitura, o principal tenta encolher o material com script, busca ou filtro da própria ferramenta (só o período, só as colunas, só os registros certos).
+3. Tarefa pequena, sem ferramenta ou com pouco material, o principal faz direto.
+4. Decisão, conversa com você e qualquer ação que envie, publique, pague, altere ou apague ficam com o principal.
+5. Só o volume vai para subagentes: muito material para ler, ou blocos independentes que podem rodar ao mesmo tempo.
+
+Quando a tarefa inteira é volumosa e simples, a skill avisa que rodá-la numa conversa nova com Sonnet ou Haiku sai mais barato que delegar.
 
 O Haiku extrai dados, lê e resume arquivos, pesquisa na web, checa contra checklist e escreve variações de texto em lote. O Sonnet entra em código com especificação e teste quando há volume, e nas tarefas em que o Haiku errou mesmo depois de corrigido. O principal (Opus ou maior) planeja, revisa e integra. Em extração, leitura e pesquisa com o Haiku 5.5, o subagente roda com esforço baixo.
 
@@ -23,20 +26,23 @@ O `SKILL.md` tem só a decisão de delegar ou não. Os modelos de briefing (`bri
 
 Quando uma skill instalada muda o resultado de uma subtarefa (`xlsx` para planilha, por exemplo), o principal manda o subagente carregá-la antes de começar. É no máximo uma por subagente, porque a skill entra inteira no contexto dele. Numa checagem, o checklist da própria skill substitui o que o principal teria de escrever no briefing. Skills que delegam ou que montam o entregável final ficam com o principal.
 
-O principal é o gerente. Cada entrega passa por uma checagem barata, sem reler o material: formato, totais, uma ou duas citações conferidas e, em código, o teste rodado e o diff lido. Depois recebe um veredito:
+O principal é o gerente. Cada entrega passa por uma checagem barata, sem reler o material: a contagem `Lidos: X de Y` com que todo retorno começa (pega leitura truncada, a falha mais comum do Haiku), formato, totais, uma ou duas citações conferidas e, em código, o teste rodado e o diff lido. Depois recebe um veredito:
 
 | Veredito | Quando | O que o principal faz |
 |---|---|---|
 | ACEITO | entrega correta | integra |
 | AJUSTE | erro pequeno | corrige ele mesmo, porque devolver custa mais um turno |
 | CORRIGIR | erro que exige reabrir o material | devolve ao mesmo subagente com uma mensagem de correção, uma vez só |
-| ASSUMIR | segunda falha ou erro de raciocínio | faz direto ou passa para o Sonnet |
+| ESCALAR | segunda falha, com material grande demais para o principal | reenvia ao Sonnet com o briefing corrigido |
+| ASSUMIR | segunda falha com material que o principal comporta, ou erro de raciocínio | faz direto |
 
 O limite de uma rodada de correção existe porque o vai e volta sem fim come a economia. Os números estão mais abaixo.
 
-A skill traz seis modelos de briefing com os mesmos campos (objetivo, entradas, critérios, fora do escopo, formato de retorno, o que fazer se travar): extração de dados de conta de anúncio, leitura e resumo de arquivos, pesquisa web, checagem contra checklist, implementação de código e variações de texto em lote. Todo briefing fixa um teto de rodadas e um formato de retorno fechado.
+Toda delegação termina com uma linha de medição: quantos subagentes, de qual modelo, os tokens de cada um e o veredito. Com o tempo, ela mostra no seu uso se delegar está compensando.
 
-Subagente nunca executa ação irreversível: alterar campanha, enviar mensagem, publicar, apagar, fazer push ou deploy. Isso fica com o principal e só acontece com a sua confirmação.
+A skill traz nove modelos de briefing com os mesmos campos (ferramentas permitidas, objetivo, entradas, critérios, fora do escopo, formato de retorno, o que fazer se travar): extração de dados de conta de anúncio, leitura e resumo de arquivos, pesquisa web, checagem contra checklist, implementação de código, variações de texto em lote, leitura de conversas de leads ou clientes, conferência de propostas contra regras e consolidação de relatórios. Todo briefing fixa um teto de rodadas, um formato de retorno fechado e curto (até ~800 tokens; o resto vai para arquivo).
+
+Subagente nunca executa ação irreversível: alterar campanha, enviar mensagem, publicar, pagar, apagar, fazer push ou deploy. Isso fica com o principal e só acontece com a sua confirmação. Como o subagente de uso geral herda todos os conectores, inclusive os de escrita, todo briefing lista pelo nome as ferramentas permitidas, só de leitura nos conectores; ferramenta com verbo de escrita no nome nunca entra na lista.
 
 ## Instalação
 
@@ -194,7 +200,7 @@ Volume mínimo de material para delegar a um Haiku sair mais barato que o princi
 | 3 | já compensa | já compensa | 20 mil tokens | já compensa | já compensa |
 | 8 | já compensa | já compensa | 19 mil tokens | já compensa | já compensa |
 
-Com as premissas base, a partir de 3 chamadas de ferramenta delegar já sai mais barato mesmo com pouco material, porque cada turno do principal relê 60 mil tokens. No caso pessimista o ponto de virada fica perto de 20 mil tokens. Com o `executor-haiku`, duas chamadas já bastam. A skill usa esses números no degrau 2 da escada: abaixo de ~5 mil tokens de material, ou ~20 mil num ambiente leve, o principal faz direto.
+Com as premissas base, a partir de 3 chamadas de ferramenta delegar já sai mais barato mesmo com pouco material, porque cada turno do principal relê 60 mil tokens. No caso pessimista o ponto de virada fica perto de 20 mil tokens. Com o `executor-haiku`, duas chamadas já bastam. A skill usa esses números no degrau 3 da escada: abaixo de ~5 mil tokens de material, ou ~20 mil num ambiente leve, o principal faz direto.
 
 ### Quanto custa errar
 

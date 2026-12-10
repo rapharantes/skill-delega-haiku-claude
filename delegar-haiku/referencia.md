@@ -1,6 +1,33 @@
 # Referência da skill delegar-haiku: custos e otimizações
 
-Leia só quando precisar decidir algo que o SKILL.md não resolve: instalar o agente enxuto, escalonar subagentes, dividir um bloco grande ou explicar o custo ao usuário.
+Leia só quando precisar decidir algo que o SKILL.md não resolve: recalibrar os limiares, instalar o agente enxuto, escalonar subagentes, dividir um bloco grande ou explicar o custo ao usuário.
+
+## De onde vêm os limiares
+
+Os limiares do degrau 3 vêm do `calc_economia.py` do repositório, com preços da API e três premissas: o contexto que o principal relê a cada turno (C), a partida do subagente (S) e quantos turnos a conversa ainda roda (K). Com C = 60 mil, S = 92 mil e K = 20, delegar a um Haiku compensa a partir de ~3 a 5 mil tokens de material ou de 3 chamadas de ferramenta; no caso pessimista (C = 20 mil, S = 120 mil, K = 0), a partir de ~20 mil. Pesa a favor de delegar que o principal relê o próprio contexto a cada chamada de ferramenta e que o material lido por ele fica no histórico; pesa contra a partida do subagente, que não está em cache, e o preço 5 vezes maior do Haiku acima de 100 mil tokens de prompt.
+
+O teste real não confirmou o modelo: no Claude Code com Opus, delegar só saiu mais barato na tarefa pesada (veja os benchmarks abaixo). Por isso a linha de medição do SKILL.md importa mais que a tabela.
+
+## Calibrar no seu ambiente
+
+A partida muda com o número de conectores e ferramentas ligados. Para medir:
+1. Delegue a um subagente `general-purpose` com `model: "haiku"` a tarefa "responda apenas ok", sem ferramenta.
+2. A contagem de tokens informada ao fim é a partida S (num subagente que usa ferramentas, essa contagem é só o contexto final).
+3. Ponha S, e se souber C e K, em `PREMISSAS` no `calc_economia.py` do repositório e rode `python3 calc_economia.py`. A tabela "Equilíbrio" dá o material mínimo para delegar; ajuste o degrau 3 se mudar muito.
+
+Refaça quando ligar ou desligar vários conectores.
+
+## No app do Claude
+
+- Não há agente enxuto: o `general-purpose` carrega todos os conectores da conta, então a partida tende a ser maior que no Claude Code. Meça antes de confiar nos limiares.
+- O subagente herda as ferramentas de escrita dos conectores (mensagens, propostas, contratos, Pix, publicações). A única barreira é a linha **Ferramentas permitidas** e o Fora do escopo do briefing.
+- A economia mais garantida no app costuma vir de fora da skill: modelo menor na conversa inteira quando a tarefa permite, conversas novas em vez de muito longas e conectores desligados quando não estão em uso.
+
+## Medir se está compensando
+
+Cada delegação termina com a linha `Delegação: ...` (SKILL.md, passo 5). Depois de algumas semanas:
+- tipo de tarefa com CORRIGIR, ESCALAR ou ASSUMIR frequentes: passe a fazer direto ou mude o modelo de briefing;
+- tipo de tarefa sempre ACEITO e com material grande: é onde a delegação está dando resultado; vale criar um modelo de briefing próprio em `briefings.md`.
 
 ## Quanto custa um subagente
 
@@ -57,5 +84,6 @@ Partir um bloco em dois soma uma partida e as releituras dela a cada rodada, e c
 - Subagente nunca executa ação irreversível: alterar status, orçamento ou lance em conta de anúncio, enviar e-mail ou mensagem, publicar, apagar, mexer em credenciais, fazer push ou deploy. Se a subtarefa exige isso, ela é do principal, com confirmação do usuário.
 - Os tipos prontos de subagente não bloqueiam as ferramentas de escrita dos MCPs, nem o Explore, que também tem Bash. A proteção é o briefing e a escolha do que delegar: não delegue tarefa cujo caminho natural passe por ferramenta de escrita. No Claude Code, o agente enxuto com `tools` fechado bloqueia de fato.
 - Não coloque chaves, tokens ou senhas no briefing.
+- Todo briefing lista as ferramentas permitidas pelo nome exato. Nos conectores, só leitura; ferramenta com verbo de escrita no nome (send, create, update, manage, delete, confirm, mark, publish e afins) nunca entra na lista.
 
-Skill criada por Raphael Arantes · [LinkedIn](https://www.linkedin.com/in/raphael-arantes/) · [GitHub](https://github.com/rapharantes/skill-delega-haiku-claude) · v2.0.1 (18/11/2026)
+Skill criada por Raphael Arantes · [LinkedIn](https://www.linkedin.com/in/raphael-arantes/) · [GitHub](https://github.com/rapharantes/skill-delega-haiku-claude) · v2.1.0 (10/12/2026)

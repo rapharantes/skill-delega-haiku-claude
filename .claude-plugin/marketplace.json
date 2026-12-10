@@ -9,7 +9,7 @@
     {
       "name": "delegar-haiku",
       "source": "./",
-      "description": "Divide tarefa grande, delega o volumoso a subagentes Haiku/Sonnet em paralelo, revisa, corrige e integra.",
+      "description": "Decide se vale delegar e, quando vale, manda a leitura e a extração volumosas a subagentes Haiku/Sonnet em paralelo, revisa e integra.",
       "author": {
         "name": "Raphael Arantes",
         "url": "https://www.linkedin.com/in/raphael-arantes/"
